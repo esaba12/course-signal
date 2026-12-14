@@ -36,5 +36,14 @@ def database_path(config: dict) -> Path:
     return ROOT / config.get("database", f"data/{config['id']}-course-signal.db")
 
 
+# The fields /api/institution serves. Capabilities are optional: a deployment without a
+# current-status connector simply has none, and must not fail the whole endpoint.
+PUBLIC_KEYS = ("id", "name", "dashboard_title", "measurement", "source", "terms", "default_course")
+
+
+def public_config(config: dict) -> dict:
+    return {key: config[key] for key in PUBLIC_KEYS} | {"capabilities": config.get("capabilities") or {}}
+
+
 def source_path(config: dict) -> Path:
     return ROOT / config["source"]["path"]

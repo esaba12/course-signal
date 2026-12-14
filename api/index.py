@@ -37,8 +37,7 @@ def health():
 
 @app.get("/api/institution")
 def institution():
-    keys = ("id", "name", "dashboard_title", "measurement", "source", "terms", "default_course", "capabilities")
-    return jsonify({key: server.INSTITUTION[key] for key in keys})
+    return jsonify(server.public_config(server.INSTITUTION))
 
 
 @app.get("/api/courses")

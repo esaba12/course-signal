@@ -11,7 +11,7 @@ from http import HTTPStatus
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, unquote, urlparse
 
-from institutions import ROOT, database_path, load_institution
+from institutions import ROOT, database_path, load_institution, public_config
 
 INSTITUTION = load_institution()
 DB_PATH = database_path(INSTITUTION)
@@ -139,7 +139,7 @@ class Handler(SimpleHTTPRequestHandler):
                     run = dict(db.execute("SELECT * FROM ingestion_run ORDER BY id DESC LIMIT 1").fetchone())
                 return self.send_json({"ok": True, "institution": INSTITUTION["id"], "ingestion": run})
             if parsed.path == "/api/institution":
-                return self.send_json({key: INSTITUTION[key] for key in ("id", "name", "dashboard_title", "measurement", "source", "terms", "default_course", "capabilities")})
+                return self.send_json(public_config(INSTITUTION))
             if parsed.path == "/api/courses":
                 with connection() as db:
                     rows = db.execute("SELECT course_code, MAX(course_title) AS title, COUNT(*) AS term_count FROM course_term_aggregate WHERE institution_id=? GROUP BY course_code ORDER BY course_code", (INSTITUTION["id"],)).fetchall()

@@ -32,7 +32,8 @@ def download_source(config: dict, force: bool) -> None:
 
 def uiuc_rows(path):
     required = {"Year", "Term", "YearTerm", "Subject", "Number", "Course Title", "Students"}
-    with path.open("r", encoding="utf-8-sig", newline="") as source:
+    # The public dataset now has a Latin-1 byte in an instructor name; the columns used here are ASCII.
+    with path.open("r", encoding="utf-8-sig", errors="replace", newline="") as source:
         reader = csv.DictReader(source)
         missing = required - set(reader.fieldnames or [])
         if missing:

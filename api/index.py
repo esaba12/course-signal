@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from contextlib import closing
+
 from flask import Flask, jsonify, send_from_directory
 from urllib.parse import unquote
 
@@ -30,7 +32,7 @@ def asset(filename: str):
 
 @app.get("/api/health")
 def health():
-    with server.connection() as db:
+    with closing(server.connection()) as db:
         run = dict(db.execute("SELECT * FROM ingestion_run ORDER BY id DESC LIMIT 1").fetchone())
     return jsonify({"ok": True, "institution": server.INSTITUTION["id"], "ingestion": run})
 
@@ -43,7 +45,7 @@ def institution():
 
 @app.get("/api/courses")
 def courses():
-    with server.connection() as db:
+    with closing(server.connection()) as db:
         rows = db.execute(
             "SELECT course_code, MAX(course_title) AS title, COUNT(*) AS term_count "
             "FROM course_term_aggregate WHERE institution_id=? GROUP BY course_code ORDER BY course_code",

@@ -7,6 +7,7 @@ import json
 import math
 import os
 import sqlite3
+from contextlib import closing
 from http import HTTPStatus
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, unquote, urlparse
@@ -34,7 +35,7 @@ def course_rows(code: str, term: str | None = None) -> list[dict]:
         query += " AND term=?"
         params.append(term)
     query += " ORDER BY year, CASE term WHEN 'Spring' THEN 0 WHEN 'Summer' THEN 1 WHEN 'Fall' THEN 2 ELSE 3 END"
-    with connection() as db:
+    with closing(connection()) as db:
         return [{**dict(row), "students": row["headcount"]} for row in db.execute(query, params)]
 
 
@@ -135,13 +136,13 @@ class Handler(SimpleHTTPRequestHandler):
         try:
             params = parse_qs(parsed.query)
             if parsed.path == "/api/health":
-                with connection() as db:
+                with closing(connection()) as db:
                     run = dict(db.execute("SELECT * FROM ingestion_run ORDER BY id DESC LIMIT 1").fetchone())
                 return self.send_json({"ok": True, "institution": INSTITUTION["id"], "ingestion": run})
             if parsed.path == "/api/institution":
                 return self.send_json({key: INSTITUTION[key] for key in ("id", "name", "dashboard_title", "measurement", "source", "terms", "default_course", "capabilities")})
             if parsed.path == "/api/courses":
-                with connection() as db:
+                with closing(connection()) as db:
                     rows = db.execute("SELECT course_code, MAX(course_title) AS title, COUNT(*) AS term_count FROM course_term_aggregate WHERE institution_id=? GROUP BY course_code ORDER BY course_code", (INSTITUTION["id"],)).fetchall()
                 return self.send_json([{"code": row["course_code"], "title": row["title"], "term_count": row["term_count"]} for row in rows])
             parts = parsed.path.strip("/").split("/")
